@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 종업식 기억 보관함 🌱</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <style>
+    * { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background-color: #F7FBF7; color: #1F2937; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #C5E1A5; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 (선생님 관리자 페이지 진입 버튼 포함) -->
+  <header class="bg-white border-b border-emerald-100 sticky top-0 z-40 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-2xs">
+    <div class="flex items-center gap-2.5">
+      <span class="bg-lime-100 text-lime-800 text-xs font-extrabold px-2.5 py-1 rounded-full">중1 종업식</span>
+      <h1 class="text-lg sm:text-xl font-black text-emerald-950 tracking-tight">우리 반 기억 보관함 🌱</h1>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <span id="headerStudentBadge" class="hidden text-xs sm:text-sm font-bold text-lime-700 bg-lime-50 px-3 py-1 rounded-full border border-lime-200"></span>
+      <button onclick="openAdminModal()" class="text-xs sm:text-sm font-bold bg-white hover:bg-lime-50 text-emerald-900 border border-emerald-200 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+        👩‍🏫 선생님 관리자
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+    <!-- 4단계 스텝 네비게이션 -->
+    <nav class="grid grid-cols-4 gap-1.5 sm:gap-2.5 mb-6" aria-label="진행 단계">
+      <button onclick="goStep(1)" id="nav-step-1" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-lime-500 text-white border-lime-600 shadow-sm cursor-pointer">
+        <span class="w-5 h-5 rounded-full bg-white text-lime-700 flex items-center justify-center text-xs font-black">1</span>
+        <span>학번·행사·사진 (<span id="navPhotoCount">0</span>)</span>
+      </button>
+      <button onclick="goStep(2)" id="nav-step-2" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-white text-gray-500 border-emerald-100 hover:bg-lime-50 cursor-pointer">
+        <span class="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-xs font-black">2</span>
+        <span>미래편지</span>
+      </button>
+      <button onclick="goStep(3)" id="nav-step-3" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-white text-gray-500 border-emerald-100 hover:bg-lime-50 cursor-pointer">
+        <span class="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-xs font-black">3</span>
+        <span>친구2줄</span>
+      </button>
+      <button onclick="goStep(4)" id="nav-step-4" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-white text-gray-500 border-emerald-100 hover:bg-lime-50 cursor-pointer">
+        <span class="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-xs font-black">4</span>
+        <span>영상완성</span>
+      </button>
+    </nav>
+
+    <!-- ================= STEP 1: 학번 · 행사 달력 · 순간 추가 · 사진 넣기 ================= -->
+    <section id="panel-1" class="step-panel bg-white rounded-3xl border border-emerald-100 p-5 sm:p-8 shadow-xs">
+      <h2 class="text-xl font-black text-emerald-950 mb-1">1. 내 학번과 행사별 추억 사진 넣기</h2>
+      <p class="text-sm text-gray-500 mb-6">로그인이나 설치 없이 브라우저에서 바로 만들며, 내가 올린 사진은 외부로 전송되지 않아요.</p>
+
+      <!-- 학번·이름 입력 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7 bg-lime-50/60 p-4 rounded-2xl border border-lime-200/70">
+        <div>
+          <label class="block text-xs font-extrabold text-emerald-900 mb-1.5">우리 반 선택</label>
+          <select id="inputClass" onchange="syncIdentity()" class="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-lime-500">
+            <option value="1-1">1학년 1반 (25명)</option>
+            <option value="1-2">1학년 2반 (25명)</option>
+            <option value="1-3">1학년 3반 (24명)</option>
+            <option value="1-4">1학년 4반 (24명)</option>
+            <option value="1-5">1학년 5반 (24명)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-emerald-900 mb-1.5">출석 번호 & 이름</label>
+          <div class="flex gap-2">
+            <input type="number" id="inputNum" min="1" max="25" placeholder="번호 (예: 7)" oninput="syncIdentity()" class="w-28 rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-lime-500" />
+            <input type="text" id="inputName" placeholder="이름 (예: 김하늘)" oninput="syncIdentity()" class="flex-1 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-lime-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 올해 행사 달력 (각 행사별 사진 바로 추가 칸 포함) -->
+      <div class="mb-7">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-emerald-950">📅 올해 학급·학교 행사 달력 & 행사 사진</h3>
+            <p class="text-xs text-gray-500">안 한 행사는 체크를 빼고, 각 행사 오른쪽 버튼에서 해당 행사 사진을 바로 추가하세요.</p>
+          </div>
+          <button onclick="addEventItem()" class="text-xs font-bold bg-lime-100 hover:bg-lime-200 text-lime-900 px-3 py-2 rounded-xl transition shrink-0 cursor-pointer">
+            + 행사 추가
+          </button>
+        </div>
+        <div id="eventListBox" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 각자 기억에 남는 순간 추가 (1~2개 + 바로 사진 추가 칸) -->
+      <div class="border-t border-dashed border-emerald-200 pt-6 mb-7">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-emerald-950">✨ 각자 기억에 남는 순간 추가 (1~2개)</h3>
+            <p class="text-xs text-gray-500">나만 기억하고 싶은 특별한 순간을 적고 바로 사진을 넣어보세요.</p>
+          </div>
+        </div>
+        <div id="momentsListBox" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 추가된 사진 월별 확인 및 해시태그·자막 수정 영역 -->
+      <div class="border-t border-dashed border-emerald-200 pt-6">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-emerald-950">🖼️ 추가된 추억 사진 목록 (달별 자동 정리)</h3>
+            <p class="text-xs text-gray-500">행사명은 해시태그로, 어울리는 자막은 자동으로 함께 붙으며 자유롭게 수정할 수 있어요.</p>
+          </div>
+          <button onclick="removeAllPhotos()" class="text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl transition cursor-pointer">
+            사진 전체 비우기
+          </button>
+        </div>
+
+        <div id="monthlyPhotosRoot" class="space-y-6 mt-4"></div>
+      </div>
+
+      <div class="mt-8 flex justify-end">
+        <button onclick="completeStep1()" class="bg-lime-500 hover:bg-lime-600 text-white font-extrabold px-6 py-3 rounded-2xl shadow-sm transition cursor-pointer">
+          저장하고 미래 편지 쓰기 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= STEP 2: 10년 뒤 나에게 편지 ================= -->
+    <section id="panel-2" class="step-panel hidden bg-white rounded-3xl border border-emerald-100 p-5 sm:p-8 shadow-xs">
+      <h2 class="text-xl font-black text-emerald-950 mb-1">2. 10년 뒤 스물네 살의 나에게 편지 쓰기</h2>
+      <p class="text-sm text-gray-500 mb-6">중학교 1학년을 마무리하며, 10년 뒤 미래의 나에게 전하고 싶은 응원과 질문을 적어보세요.</p>
+
+      <div class="bg-lime-50/70 border border-lime-200 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-extrabold text-emerald-950">💌 2036년의 나에게 보내는 타임캡슐</span>
+          <span id="letterCountText" class="text-xs font-bold text-lime-800">0 / 240자</span>
+        </div>
+        <textarea id="futureLetterInput" rows="5" maxlength="240" oninput="onLetterInput()" placeholder="예: 안녕 24살의 나야! 중1 때 친구들이랑 체육대회에서 목 터져라 응원하던 기억 나지? 지금 어떤 일을 하고 있든 중1 때처럼 밝고 당당하게 웃고 있길 응원해!" class="w-full rounded-xl border border-lime-300 bg-white p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-lime-500"></textarea>
+      </div>
+
+      <div class="mt-8 flex justify-between">
+        <button onclick="goStep(1)" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-2xl transition cursor-pointer">← 이전</button>
+        <button onclick="completeStep2()" class="bg-lime-500 hover:bg-lime-600 text-white font-extrabold px-6 py-3 rounded-2xl shadow-sm transition cursor-pointer">
+          다음: 친구들에게 2줄 멘트 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= STEP 3: 학급 친구들에게 짧은 2줄 멘트 ================= -->
+    <section id="panel-3" class="step-panel hidden bg-white rounded-3xl border border-emerald-100 p-5 sm:p-8 shadow-xs">
+      <h2 class="text-xl font-black text-emerald-950 mb-1">3. 우리 반 친구들에게 남기는 짧은 2줄 멘트</h2>
+      <p class="text-sm text-gray-500 mb-6">우리 반 친구들이 남긴 2줄 롤링페이퍼가 자동으로 모여서 모두의 종업 영상 엔딩에 함께 들어갑니다.</p>
+
+      <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 mb-6">
+        <label class="block text-sm font-extrabold text-amber-950 mb-2">✍️ 우리 반 친구들에게 한마디 (최대 2줄)</label>
+        <textarea id="friendMentorInput" rows="2" maxlength="90" placeholder="예: 1년 동안 같은 반이라 정말 행복했어! 2학년 올라가서도 복도에서 만나면 반갑게 인사하자 🌱" class="w-full rounded-xl border border-amber-300 bg-white p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-500"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+          <span class="text-xs text-gray-600">작성자: <strong id="mentorWriterLabel" class="text-emerald-900">1단계에서 학번을 먼저 입력하세요</strong></span>
+          <button onclick="postClassMessage()" class="bg-lime-500 hover:bg-lime-600 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow-xs transition cursor-pointer">
+            우리 반 영상에 멘트 등록하기
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">📬 우리 반에 모인 친구들의 2줄 멘트 (<span id="classMsgTotal">0</span>명)</h3>
+          <button onclick="renderClassMessages()" class="text-xs font-bold bg-lime-100 hover:bg-lime-200 text-lime-900 px-3 py-1.5 rounded-xl transition cursor-pointer">🔄 새로고침</button>
+        </div>
+        <div id="classMessagesList" class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+
+      <div class="mt-8 flex justify-between">
+        <button onclick="goStep(2)" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-2xl transition cursor-pointer">← 이전</button>
+        <button onclick="goStep(4)" class="bg-lime-500 hover:bg-lime-600 text-white font-extrabold px-6 py-3 rounded-2xl shadow-sm transition cursor-pointer">
+          종업 영상 자동 완성하기 ✨ →
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= STEP 4: 종이 스크랩북 감성 영상 완성 & 편집 & 저장 ================= -->
+    <section id="panel-4" class="step-panel hidden bg-white rounded-3xl border border-emerald-100 p-5 sm:p-8 shadow-xs">
+      <h2 class="text-xl font-black text-emerald-950 mb-1">4. 나만의 중1 종업식 스크랩북 영상 보기 · 수정 · 저장</h2>
+      <p class="text-sm text-gray-500 mb-6">모눈종이·줄노트 질감과 마스킹 테이프 콜라주 스타일로 1년의 추억이 한 권의 스크랩북 영상으로 완성됩니다.</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 왼쪽: 비디오 캔버스 플레이어 -->
+        <div class="lg:col-span-7">
+          <div class="relative bg-stone-900 rounded-2xl overflow-hidden aspect-video shadow-md border border-emerald-200">
+            <canvas id="stageCanvas" width="1280" height="720" class="w-full h-full block"></canvas>
+            <div id="recordingIndicator" class="hidden absolute top-3 left-3 bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full items-center gap-1.5 animate-pulse">
+              ● 영상 파일 저장 중...
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 mt-4">
+            <button id="btnTogglePlay" onclick="togglePlayback()" class="bg-lime-500 hover:bg-lime-600 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition text-sm cursor-pointer">
+              ▶ 영상 미리보기 재생
+            </button>
+            <button id="btnDownloadVideo" onclick="recordAndDownloadVideo()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition text-sm cursor-pointer">
+              💾 영상 파일로 저장 (.webm)
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">* 저장 버튼을 누르면 영상이 처음부터 끝까지 재생되면서 고화질 영상 파일로 자동 다운로드됩니다.</p>
+        </div>
+
+        <!-- 오른쪽: 옵션 설정 -->
+        <div class="lg:col-span-5 space-y-4 bg-lime-50/50 p-4 rounded-2xl border border-lime-200/70">
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">🎬 오프닝 메인 제목</label>
+            <input type="text" id="videoTitleInput" value="우리의 1학년 이야기" oninput="rebuildScenes()" class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-lime-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">🎨 스크랩북 디자인 테마</label>
+            <div class="grid grid-cols-3 gap-1.5" id="themeBtnGroup">
+              <button onclick="changeScrapTheme('grid', this)" class="py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer">모눈종이 테이프</button>
+              <button onclick="changeScrapTheme('lined', this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">줄노트 콜라주</button>
+              <button onclick="changeScrapTheme('comic', this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">만화 컷 드로잉</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">⏱️ 사진 한 장당 재생 시간</label>
+            <div class="grid grid-cols-3 gap-1.5" id="speedBtnGroup">
+              <button onclick="changePhotoSpeed(2.2, this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">빠르게 2.2초</button>
+              <button onclick="changePhotoSpeed(3.2, this)" class="py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer">보통 3.2초</button>
+              <button onclick="changePhotoSpeed(4.5, this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">천천히 4.5초</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">🎵 배경음악 선택</label>
+            <div class="grid grid-cols-3 gap-1.5" id="musicBtnGroup">
+              <button onclick="changeMusicMode('piano', this)" class="py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer">졸업식 피아노</button>
+              <button onclick="document.getElementById('customMusicInput').click()" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">내 음악 파일</button>
+              <button onclick="changeMusicMode('mute', this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">음악 없음</button>
+            </div>
+            <input type="file" id="customMusicInput" accept="audio/*" class="hidden" onchange="onCustomMusicSelected(event)" />
+            <p id="musicStatusText" class="text-xs text-lime-800 font-semibold mt-1.5">기본 내장곡: 잔잔한 졸업식 피아노 선율 (저작권 무료)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 장면별 자막·시간 직접 고치기 -->
+      <div class="mt-7 pt-5 border-t border-emerald-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-emerald-950">📝 장면별 시간·자막 바로 고치기 (시간을 누르면 해당 장면으로 이동해요)</h3>
+          <span id="totalVideoTimeBadge" class="text-xs font-bold bg-lime-100 text-lime-900 px-2.5 py-1 rounded-full">총 0초</span>
+        </div>
+        <div id="sceneEditorList" class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 선생님 관리자 모달 ================= -->
+  <div id="adminModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-emerald-100">
+      <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+        <div>
+          <h3 class="text-lg font-black text-emerald-950">👩‍🏫 선생님 관리자 페이지 (1학년 전체 122명)</h3>
+          <p class="text-xs text-gray-500">1-1(25명), 1-2(25명), 1-3~1-5(각 24명)의 제작 진행 단계와 친구 멘트를 한눈에 확인합니다.</p>
+        </div>
+        <button onclick="closeAdminModal()" class="text-sm font-bold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-xl cursor-pointer">닫기 ✕</button>
+      </div>
+
+      <!-- 비밀번호 인증 화면 -->
+      <div id="adminAuthView" class="max-w-xs mx-auto my-12 text-center">
+        <div class="text-3xl mb-2">🔐</div>
+        <p class="text-sm font-bold text-gray-700 mb-3">선생님 비밀번호를 입력하세요<br/><span class="text-xs font-normal text-gray-400">(초기 비밀번호: 1234)</span></p>
+        <input type="password" id="adminPasswordField" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyAdminPassword()" class="w-full text-center rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-bold mb-3 focus:outline-none focus:ring-2 focus:ring-lime-500" />
+        <button onclick="verifyAdminPassword()" class="w-full bg-lime-500 hover:bg-lime-600 text-white font-extrabold py-2.5 rounded-xl transition cursor-pointer">관리자 페이지 열기</button>
+      </div>
+
+      <!-- 관리자 대시보드 화면 -->
+      <div id="adminDashboardView" class="hidden mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap gap-1.5" id="adminClassTabBar"></div>
+          <div class="flex gap-2">
+            <button onclick="seedMockStudents()" class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-xl transition cursor-pointer">🧪 122명 가상 진행현황 채우기</button>
+            <button onclick="renderAdminDashboard()" class="text-xs font-bold bg-lime-100 hover:bg-lime-200 text-lime-900 px-3 py-1.5 rounded-xl transition cursor-pointer">🔄 새로고침</button>
+          </div>
+        </div>
+
+        <div id="adminClassStats" class="bg-lime-50 border border-lime-200 rounded-2xl p-3.5 mb-4 text-xs sm:text-sm font-bold text-emerald-950 flex flex-wrap justify-between gap-2"></div>
+
+        <!-- 학생별 진행 그리드 -->
+        <div id="adminStudentCards" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 mb-6"></div>
+
+        <!-- 학급 친구 2줄 멘트 관리 -->
+        <div class="border-t border-gray-100 pt-4">
+          <h4 class="text-sm font-extrabold text-emerald-950 mb-2">💬 해당 반 친구들의 2줄 멘트 관리 (부적절한 글 삭제 가능)</h4>
+          <div id="adminClassMessages" class="space-y-1.5 max-h-48 overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastBox" class="fixed bottom-5 right-5 bg-emerald-950 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50"></div>
+
+  <script>
+    /* ==========================================================================
+       데이터 & 상태 관리
+    ========================================================================== */
+    const ADMIN_PWD = "1234";
+    const CLASS_COUNTS = { "1-1": 25, "1-2": 25, "1-3": 24, "1-4": 24, "1-5": 24 };
+    const STEP_NAMES = ["미시작", "1단계:사진정리", "2단계:미래편지", "3단계:친구2줄", "4단계:영상완성"];
+    const STORAGE_KEY = "yearend_archive_v3_db";
+
+    const INITIAL_EVENTS = [
+      { id: "ev_1", checked: true, date: "2026-03-02", name: "설레는 중학교 입학식" },
+      { id: "ev_2", checked: true, date: "2026-05-15", name: "한마음 체육대회" },
+      { id: "ev_3", checked: true, date: "2026-07-17", name: "1학기 여름방학식" },
+      { id: "ev_4", checked: true, date: "2026-10-16", name: "가을 현장체험학습" },
+      { id: "ev_5", checked: true, date: "2026-12-24", name: "우리 반 학급 축제" }
+    ];
+
+    const MONTH_WARM_QUOTES = {
+      "03": ["낯설지만 설렜던 3월, 우리의 첫 시작 🌱", "새 교복을 입고 마주한 반가운 순간"],
+      "04": ["봄바람처럼 따뜻했던 4월의 우리들 🌸", "함께 웃으며 조금씩 더 친해진 시간"],
+      "05": ["푸른 5월, 에너지가 넘쳤던 하루 ☀️", "함께라서 더 빛났던 5월의 추억"],
+      "06": ["초여름의 햇살 아래 함께한 소중한 날 🌿", "매일매일이 즐거웠던 우리 반 이야기"],
+      "07": ["뜨거운 여름, 방학을 기다리며 한 컷 🍉", "1학기를 멋지게 달려온 우리들"],
+      "08": ["건강한 모습으로 다시 만난 8월의 교실 ✨", "반가운 얼굴들과 다시 시작하는 2학기"],
+      "09": ["선선한 가을바람과 함께한 9월의 기록 🍂", "한 뼘 더 성장한 우리의 모습"],
+      "10": ["가을 하늘처럼 맑았던 10월의 추억 🍁", "잊지 못할 웃음소리가 가득했던 날"],
+      "11": ["서로를 응원하며 함께 걸어온 11월 🧣", "차곡차곡 쌓인 우정의 시간들"],
+      "12": ["한 해를 마무리하며 남기는 따뜻한 기억 ❄️", "중1의 마지막 페이지를 함께 채우며"]
+    };
+
+    let appState = {
+      classId: "1-1",
+      studentNum: "",
+      studentName: "",
+      events: JSON.parse(JSON.stringify(INITIAL_EVENTS)),
+      moments: [
+        { id: "mom_1", date: "2026-06-10", text: "" },
+        { id: "mom_2", date: "2026-11-11", text: "" }
+      ],
+      photos: [], // { id, dataUrl, dateStr, hashtag, caption, sourceTag }
+      futureLetter: "",
+      scrapTheme: "grid", // 'grid' | 'lined' | 'comic'
+      photoDuration: 3.2,
+      musicMode: "piano", // 'piano' | 'custom' | 'mute'
+      customMusicUrl: null
+    };
+
+    let scenes = [];
+    let totalDuration = 0;
+    let isPlaying = false;
+    let isRecording = false;
+    let playhead = 0;
+    let lastTick = 0;
+    let rafId = null;
+
+    let audioCtx = null;
+    let pianoTimer = null;
+    let customAudioObj = null;
+    let selectedAdminClass = "1-1";
+    const imgCache = {};
+
+    /* ==========================================================================
+       초기화 및 공통 유틸리티
+    ========================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      ensureDefaultSampleMessages();
+      renderEventList();
+      renderMomentsList();
+      renderMonthlyPhotos();
+      renderClassMessages();
+      rebuildScenes();
+      drawSceneAt(0);
+    });
+
+    function getSharedDb() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { progress: {}, messages: [] };
+    }
+
+    function saveSharedDb(db) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    function ensureDefaultSampleMessages() {
+      const db = getSharedDb();
+      if (!db.messages || db.messages.length === 0) {
+        db.messages = [
+          { id: "1-1_3", classId: "1-1", studentNum: 3, studentName: "박서연", text: "1년 동안 같은 반이라 너무 즐거웠어! 2학년 때도 친하게 지내자 🌱" },
+          { id: "1-1_12", classId: "1-1", studentNum: 12, studentName: "이준호", text: "체육대회 때 다 같이 목 터져라 응원했던 거 평생 기억날 거야!" }
+        ];
+        saveSharedDb(db);
+      }
+    }
+
+    function notify(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("opacity-0");
+      box.classList.add("opacity-100");
+      clearTimeout(box._t);
+      box._t = setTimeout(() => {
+        box.classList.remove("opacity-100");
+        box.classList.add("opacity-0");
+      }, 2600);
+    }
+
+    function escapeStr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ==========================================================================
+       단계 이동 & 학생 신원 동기화
+    ========================================================================== */
+    function goStep(stepNum) {
+      for (let i = 1; i <= 4; i++) {
+        const panel = document.getElementById(`panel-${i}`);
+        const nav = document.getElementById(`nav-step-${i}`);
+        const badge = nav.querySelector("span");
+        if (i === stepNum) {
+          panel.classList.remove("hidden");
+          nav.className = "step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-lime-500 text-white border-lime-600 shadow-sm cursor-pointer";
+          badge.className = "w-5 h-5 rounded-full bg-white text-lime-700 flex items-center justify-center text-xs font-black";
+        } else {
+          panel.classList.add("hidden");
+          nav.className = "step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-2xl border text-xs sm:text-sm font-bold transition bg-white text-gray-500 border-emerald-100 hover:bg-lime-50 cursor-pointer";
+          badge.className = "w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-xs font-black";
+        }
+      }
+
+      if (stepNum === 3) {
+        renderClassMessages();
+      }
+      if (stepNum === 4) {
+        stopPlayback();
+        rebuildScenes();
+        drawSceneAt(0);
+        recordStudentProgress(4);
+      } else {
+        recordStudentProgress(stepNum);
+      }
+    }
+
+    function syncIdentity() {
+      appState.classId = document.getElementById("inputClass").value;
+      appState.studentNum = document.getElementById("inputNum").value.trim();
+      appState.studentName = document.getElementById("inputName").value.trim();
+
+      const badge = document.getElementById("headerStudentBadge");
+      const writerLabel = document.getElementById("mentorWriterLabel");
+
+      if (appState.studentNum && appState.studentName) {
+        const label = `${appState.classId} ${appState.studentNum}번 ${appState.studentName}`;
+        badge.textContent = label;
+        badge.classList.remove("hidden");
+        writerLabel.textContent = label;
+        recordStudentProgress(1);
+      } else {
+        badge.classList.add("hidden");
+        writerLabel.textContent = "1단계에서 학번을 먼저 입력하세요";
+      }
+    }
+
+    function recordStudentProgress(step) {
+      if (!appState.studentNum || !appState.studentName) return;
+      const db = getSharedDb();
+      const key = `${appState.classId}_${Number(appState.studentNum)}`;
+      const prevStep = db.progress[key]?.step || 0;
+      db.progress[key] = {
+        classId: appState.classId,
+        studentNum: Number(appState.studentNum),
+        studentName: appState.studentName,
+        step: Math.max(prevStep, step),
+        photoCount: appState.photos.length,
+        updatedAt: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
+      };
+      saveSharedDb(db);
+    }
+
+    /* ==========================================================================
+       1단계: 행사 달력 & 기억에 남는 순간 & 사진 업로드
+    ========================================================================== */
+    function renderEventList() {
+      const box = document.getElementById("eventListBox");
+      box.innerHTML = appState.events.map((ev, idx) => {
+        const count = appState.photos.filter(p => p.sourceTag === ev.id).length;
+        return `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-gray-50/80 border border-emerald-100 p-2.5 rounded-2xl">
+            <input type="checkbox" ${ev.checked ? "checked" : ""} onchange="appState.events[${idx}].checked = this.checked" class="w-4 h-4 accent-lime-600 cursor-pointer shrink-0" />
+            <input type="date" value="${ev.date}" onchange="appState.events[${idx}].date = this.value" class="rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold shrink-0" />
+            <input type="text" value="${escapeStr(ev.name)}" oninput="appState.events[${idx}].name = this.value" placeholder="행사 이름 입력" class="flex-1 min-w-[130px] rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-1 focus:ring-lime-500" />
+            <label class="cursor-pointer bg-lime-100 hover:bg-lime-200 text-lime-900 text-xs font-extrabold px-3 py-1.5 rounded-xl transition shrink-0">
+              📷 사진 추가 ${count > 0 ? `(${count})` : ""}
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleTaggedFilesSelected(event, '${ev.id}', 'event', ${idx})" />
+            </label>
+            <button onclick="removeEventItem(${idx})" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 cursor-pointer" title="삭제">✕</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addEventItem() {
+      appState.events.push({
+        id: "ev_" + Date.now(),
+        checked: true,
+        date: "2026-09-15",
+        name: ""
+      });
+      renderEventList();
+    }
+
+    function removeEventItem(idx) {
+      appState.events.splice(idx, 1);
+      renderEventList();
+    }
+
+    function renderMomentsList() {
+      const box = document.getElementById("momentsListBox");
+      box.innerHTML = appState.moments.map((mom, idx) => {
+        const count = appState.photos.filter(p => p.sourceTag === mom.id).length;
+        return `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-lime-50/50 border border-lime-200/70 p-2.5 rounded-2xl">
+            <span class="text-xs font-black text-lime-800 px-1.5 shrink-0">순간 ${idx + 1}</span>
+            <input type="date" value="${mom.date}" onchange="appState.moments[${idx}].date = this.value" class="rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold shrink-0" />
+            <input type="text" value="${escapeStr(mom.text)}" oninput="appState.moments[${idx}].text = this.value" placeholder="예: 체육시간 피구 결승전 이긴 날!" class="flex-1 min-w-[140px] rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-1 focus:ring-lime-500" />
+            <label class="cursor-pointer bg-lime-500 hover:bg-lime-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition shrink-0">
+              📷 사진 추가 ${count > 0 ? `(${count})` : ""}
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleTaggedFilesSelected(event, '${mom.id}', 'moment', ${idx})" />
+            </label>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleTaggedFilesSelected(e, tagId, kind, idx) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      let fixedDate = "";
+      let labelName = "";
+      if (kind === "event") {
+        fixedDate = appState.events[idx].date || "2026-03-02";
+        labelName = appState.events[idx].name.trim() || "우리 반 행사";
+      } else {
+        fixedDate = appState.moments[idx].date || new Date().toISOString().slice(0, 10);
+        labelName = appState.moments[idx].text.trim() || "기억에 남는 순간";
+      }
+
+      const hashtag = labelName.startsWith("#") ? labelName : `#${labelName.replace(/\s+/g, "_")}`;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const dataUrl = await fileToDataUrl(file);
+        const warmCaption = generateWarmCaption(fixedDate, labelName, appState.photos.length + i);
+        appState.photos.push({
+          id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          dataUrl,
+          dateStr: fixedDate,
+          hashtag,
+          caption: warmCaption,
+          sourceTag: tagId
+        });
+      }
+
+      renderEventList();
+      renderMomentsList();
+      renderMonthlyPhotos();
+      recordStudentProgress(1);
+      notify(`📸 '${labelName}' 사진 ${files.length}장이 추가되었어요!`);
+      e.target.value = "";
+    }
+
+    function generateWarmCaption(dateStr, labelName, idx) {
+      if (labelName.includes("입학")) {
+        const pool = [
+          "설레는 마음으로 처음 마주 앉았던 우리의 봄 🌱",
+          "새 교복을 입고 조금은 어색하게 웃던 첫날의 기억"
+        ];
+        return pool[idx % pool.length];
+      }
+      if (labelName.includes("체육")) {
+        const pool = [
+          "목 터져라 함께 응원하며 하나가 되었던 뜨거운 하루 ☀️",
+          "승패보다 함께 땀 흘린 순간이 더 빛났던 날"
+        ];
+        return pool[idx % pool.length];
+      }
+      if (labelName.includes("방학")) {
+        const pool = [
+          "1학기를 멋지게 달려온 우리, 기분 좋은 쉼표의 순간 🍉",
+          "반가운 방학을 기다리며 친구들과 남긴 환한 웃음"
+        ];
+        return pool[idx % pool.length];
+      }
+      if (labelName.includes("체험") || labelName.includes("소풍")) {
+        const pool = [
+          "교실 밖으로 나와 함께 걸으며 쌓은 잊지 못할 추억 🍁",
+          "맑은 하늘 아래 친구들과 웃음꽃이 피어난 하루"
+        ];
+        return pool[idx % pool.length];
+      }
+      if (labelName.includes("축제")) {
+        const pool = [
+          "함께 준비하고 즐기며 반짝였던 우리 반만의 무대 ✨",
+          "1년의 마지막을 신나게 채운 우리들의 축제"
+        ];
+        return pool[idx % pool.length];
+      }
+
+      const mm = dateStr ? dateStr.slice(5, 7) : "12";
+      const list = MONTH_WARM_QUOTES[mm] || MONTH_WARM_QUOTES["12"];
+      return list[idx % list.length];
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise(res => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      });
+    }
+
+    function removeAllPhotos() {
+      appState.photos = [];
+      renderEventList();
+      renderMomentsList();
+      renderMonthlyPhotos();
+    }
+
+    function renderMonthlyPhotos() {
+      appState.photos.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+      document.getElementById("navPhotoCount").textContent = appState.photos.length;
+
+      const root = document.getElementById("monthlyPhotosRoot");
+      if (!appState.photos.length) {
+        root.innerHTML = `<div class="text-xs text-gray-400 bg-gray-50 rounded-2xl p-5 text-center border border-gray-100">위 행사 칸 또는 기억에 남는 순간의 [📷 사진 추가] 버튼을 눌러 사진을 넣어보세요.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      appState.photos.forEach(p => {
+        const ym = p.dateStr.slice(0, 7);
+        if (!grouped[ym]) grouped[ym] = [];
+        grouped[ym].push(p);
+      });
+
+      root.innerHTML = Object.keys(grouped).sort().map(ym => {
+        const [y, m] = ym.split("-");
+        const cards = grouped[ym].map(p => `
+          <div class="bg-white rounded-2xl border border-emerald-100 overflow-hidden shadow-xs flex flex-col">
+            <img src="${p.dataUrl}" class="w-full h-36 object-cover bg-gray-100" alt="추억 사진" />
+            <div class="p-3 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <input type="date" value="${p.dateStr}" onchange="editPhotoDate('${p.id}', this.value)" class="text-xs font-semibold text-gray-600 border border-gray-200 rounded-lg px-2 py-1" />
+                <button onclick="deleteSinglePhoto('${p.id}')" class="text-xs text-gray-400 hover:text-red-500 px-1.5 cursor-pointer">삭제</button>
+              </div>
+              <input type="text" value="${escapeStr(p.hashtag || '')}" oninput="editPhotoHashtag('${p.id}', this.value)" placeholder="#해시태그" class="w-full text-xs font-extrabold text-lime-800 bg-lime-100/70 border border-lime-200 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-lime-500" />
+              <textarea rows="2" oninput="editPhotoCaption('${p.id}', this.value)" placeholder="따뜻한 자막 입력" class="w-full text-xs font-semibold bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 leading-snug focus:outline-none focus:ring-1 focus:ring-lime-500">${escapeStr(p.caption)}</textarea>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div>
+            <h3 class="text-sm font-extrabold text-lime-800 border-b-2 border-lime-100 pb-1.5 mb-3">
+              📅 ${y}년 ${parseInt(m, 10)}월의 기억 (${grouped[ym].length}장)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${cards}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function editPhotoDate(id, newDate) {
+      const p = appState.photos.find(x => x.id === id);
+      if (p && newDate) {
+        p.dateStr = newDate;
+        renderMonthlyPhotos();
+      }
+    }
+    function editPhotoHashtag(id, val) {
+      const p = appState.photos.find(x => x.id === id);
+      if (p) p.hashtag = val;
+    }
+    function editPhotoCaption(id, val) {
+      const p = appState.photos.find(x => x.id === id);
+      if (p) p.caption = val;
+    }
+    function deleteSinglePhoto(id) {
+      appState.photos = appState.photos.filter(x => x.id !== id);
+      renderEventList();
+      renderMomentsList();
+      renderMonthlyPhotos();
+    }
+
+    function completeStep1() {
+      syncIdentity();
+      if (!appState.studentNum || !appState.studentName) {
+        notify("⚠️ 반, 번호, 이름을 먼저 입력해주세요!");
+        return;
+      }
+      appState.photos.forEach(p => {
+        const ev = appState.events.find(e => e.id === p.sourceTag);
+        if (ev && ev.name.trim()) p.hashtag = `#${ev.name.trim().replace(/\s+/g, "_")}`;
+        const mom = appState.moments.find(m => m.id === p.sourceTag);
+        if (mom && mom.text.trim()) p.hashtag = `#${mom.text.trim().replace(/\s+/g, "_")}`;
+      });
+      renderMonthlyPhotos();
+      notify("✅ 저장되었습니다!");
+      goStep(2);
+    }
+
+    /* ==========================================================================
+       2단계: 10년 뒤 나에게 편지
+    ========================================================================== */
+    function onLetterInput() {
+      const val = document.getElementById("futureLetterInput").value;
+      appState.futureLetter = val;
+      document.getElementById("letterCountText").textContent = `${val.length} / 240자`;
+    }
+
+    function completeStep2() {
+      appState.futureLetter = document.getElementById("futureLetterInput").value.trim();
+      recordStudentProgress(2);
+      notify("💌 10년 뒤 나에게 보내는 편지가 저장되었어요!");
+      goStep(3);
+    }
+
+    /* ==========================================================================
+       3단계: 학급 친구들에게 짧은 2줄 멘트
+    ========================================================================== */
+    function postClassMessage() {
+      syncIdentity();
+      if (!appState.studentNum || !appState.studentName) {
+        notify("⚠️ 1단계에서 반, 번호, 이름을 먼저 입력해주세요!");
+        goStep(1);
+        return;
+      }
+      const text = document.getElementById("friendMentorInput").value.trim();
+      if (!text) {
+        notify("✍️ 친구들에게 남길 2줄 멘트를 입력해주세요!");
+        return;
+      }
+
+      const db = getSharedDb();
+      const id = `${appState.classId}_${Number(appState.studentNum)}`;
+      db.messages = db.messages.filter(m => m.id !== id);
+      db.messages.push({
+        id,
+        classId: appState.classId,
+        studentNum: Number(appState.studentNum),
+        studentName: appState.studentName,
+        text
+      });
+      saveSharedDb(db);
+
+      document.getElementById("friendMentorInput").value = "";
+      recordStudentProgress(3);
+      renderClassMessages();
+      notify("🎉 우리 반 영상에 내 2줄 멘트가 등록되었어요!");
+    }
+
+    function renderClassMessages() {
+      const classId = document.getElementById("inputClass").value || "1-1";
+      const db = getSharedDb();
+      const list = (db.messages || [])
+        .filter(m => m.classId === classId)
+        .sort((a, b) => a.studentNum - b.studentNum);
+
+      document.getElementById("classMsgTotal").textContent = list.length;
+      const box = document.getElementById("classMessagesList");
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-gray-400 bg-gray-50 p-4 rounded-xl text-center">아직 등록된 멘트가 없어요. 첫 번째로 남겨보세요!</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(m => `
+        <div class="bg-lime-50/60 border border-lime-200/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm">
+          <span class="font-extrabold text-lime-800">${m.studentNum}번 ${escapeStr(m.studentName)}</span>
+          <span class="text-gray-700 ml-1.5">${escapeStr(m.text)}</span>
+        </div>
+      `).join("");
+    }
+
+    /* ==========================================================================
+       4단계: 스크랩북 감성 Canvas 영상 엔진 & 타임라인 편집
+    ========================================================================== */
+    function preloadImage(url) {
+      if (imgCache[url]) return imgCache[url];
+      const img = new Image();
+      img.src = url;
+      imgCache[url] = img;
+      return img;
+    }
+
+    function rebuildScenes() {
+      scenes = [];
+      const mainTitle = document.getElementById("videoTitleInput").value.trim() || "우리의 1학년 이야기";
+      const who = appState.studentNum && appState.studentName
+        ? `${appState.classId} ${appState.studentNum}번 ${appState.studentName}의 1년 기록`
+        : `${appState.classId} 우리의 소중한 1년`;
+
+      // 1. 오프닝 타이틀 장면
+      scenes.push({
+        type: "opening",
+        duration: 3.5,
+        title: mainTitle,
+        subtitle: who
+      });
+
+      // 2. 사진 장면들 (3장 이상일 때 중간에 3장 원형 콜라주 컷 자동 연출)
+      if (appState.photos.length > 0) {
+        let i = 0;
+        while (i < appState.photos.length) {
+          const remaining = appState.photos.length - i;
+          if (remaining >= 3 && i > 0 && i % 3 === 1) {
+            const group = appState.photos.slice(i, i + 3);
+            group.forEach(p => preloadImage(p.dataUrl));
+            scenes.push({
+              type: "collage",
+              duration: appState.photoDuration + 1.2,
+              title: "함께라서 더욱 빛났던 순간들",
+              items: group
+            });
+            i += 3;
+          } else {
+            const p = appState.photos[i];
+            preloadImage(p.dataUrl);
+            scenes.push({
+              type: "photo",
+              duration: appState.photoDuration,
+              dataUrl: p.dataUrl,
+              dateStr: p.dateStr,
+              hashtag: p.hashtag || "",
+              title: p.caption
+            });
+            i += 1;
+          }
+        }
+      } else {
+        scenes.push({
+          type: "opening",
+          duration: 3.0,
+          title: "우리가 함께 채운 계절들",
+          subtitle: "1단계에서 행사 사진을 추가하면 이곳에 스크랩북이 펼쳐져요 🌱"
+        });
+      }
+
+      // 3. 10년 뒤 나에게 보내는 편지 장면
+      if (appState.futureLetter.trim()) {
+        scenes.push({
+          type: "letter",
+          duration: 5.5,
+          title: "10년 뒤 스물네 살의 나에게",
+          body: appState.futureLetter.trim()
+        });
+      }
+
+      // 4. 우리 반 친구들의 2줄 롤링페이퍼 장면 (한 장면에 3명씩 표시)
+      const db = getSharedDb();
+      const classMsgs = (db.messages || [])
+        .filter(m => m.classId === appState.classId)
+        .sort((a, b) => a.studentNum - b.studentNum);
+
+      if (classMsgs.length > 0) {
+        for (let i = 0; i < classMsgs.length; i += 3) {
+          scenes.push({
+            type: "rolling",
+            duration: 4.8,
+            title: `${appState.classId} 친구들이 남긴 한마디`,
+            items: classMsgs.slice(i, i + 3)
+          });
+        }
+      }
+
+      // 5. 엔딩 장면
+      scenes.push({
+        type: "ending",
+        duration: 3.8,
+        title: "중학교 1학년 수료를 축하합니다!",
+        subtitle: "우리의 2학년도 오늘처럼 반짝이길 응원해 ✨"
+      });
+
+      let cursor = 0;
+      scenes.forEach(s => {
+        s.start = cursor;
+        cursor += s.duration;
+        s.end = cursor;
+      });
+      totalDuration = cursor;
+
+      document.getElementById("totalVideoTimeBadge").textContent = `총 ${totalDuration.toFixed(1)}초`;
+      renderSceneEditorList();
+    }
+
+    function renderSceneEditorList() {
+      const box = document.getElementById("sceneEditorList");
+      box.innerHTML = scenes.map((sc, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-gray-50 border border-emerald-100 px-3 py-2 rounded-xl text-xs">
+          <button onclick="jumpToScene(${idx})" class="col-span-2 bg-lime-100 hover:bg-lime-200 text-lime-900 font-extrabold py-1 rounded-lg cursor-pointer">
+            ${sc.start.toFixed(1)}초
+          </button>
+          <input type="text" value="${escapeStr(sc.title)}" oninput="scenes[${idx}].title = this.value; if(!isPlaying) drawSceneAt(scenes[${idx}].start + 0.15);" class="col-span-8 bg-white border border-gray-200 rounded-lg px-2.5 py-1 font-semibold focus:outline-none focus:ring-1 focus:ring-lime-500" />
+          <div class="col-span-2 flex items-center gap-1">
+            <input type="number" step="0.5" min="1" max="15" value="${sc.duration}" onchange="updateSingleSceneDuration(${idx}, parseFloat(this.value))" class="w-full bg-white border border-gray-200 rounded-lg px-1.5 py-1 text-center font-bold" />
+            <span class="text-gray-400">초</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateSingleSceneDuration(idx, sec) {
+      if (!sec || sec < 1) return;
+      scenes[idx].duration = sec;
+      let cursor = 0;
+      scenes.forEach(s => { s.start = cursor; cursor += s.duration; s.end = cursor; });
+      totalDuration = cursor;
+      document.getElementById("totalVideoTimeBadge").textContent = `총 ${totalDuration.toFixed(1)}초`;
+      renderSceneEditorList();
+    }
+
+    function jumpToScene(idx) {
+      stopPlayback();
+      playhead = scenes[idx].start + 0.05;
+      drawSceneAt(playhead);
+    }
+
+    function changeScrapTheme(theme, btn) {
+      appState.scrapTheme = theme;
+      document.querySelectorAll("#themeBtnGroup button").forEach(b => {
+        b.className = "py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer";
+      });
+      btn.className = "py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer";
+      if (!isPlaying) drawSceneAt(playhead);
+    }
+
+    function changePhotoSpeed(sec, btn) {
+      appState.photoDuration = sec;
+      document.querySelectorAll("#speedBtnGroup button").forEach(b => {
+        b.className = "py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer";
+      });
+      btn.className = "py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer";
+      rebuildScenes();
+      if (!isPlaying) drawSceneAt(0);
+    }
+
+    function changeMusicMode(mode, btn) {
+      appState.musicMode = mode;
+      document.querySelectorAll("#musicBtnGroup button").forEach(b => {
+        b.className = "py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer";
+      });
+      if (btn) btn.className = "py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer";
+
+      const txt = document.getElementById("musicStatusText");
+      if (mode === "piano") txt.textContent = "기본 내장곡: 잔잔한 졸업식 피아노 선율 (저작권 무료)";
+      else if (mode === "mute") txt.textContent = "배경음악 없음";
+    }
+
+    function onCustomMusicSelected(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      appState.customMusicUrl = URL.createObjectURL(file);
+      appState.musicMode = "custom";
+      const btns = document.querySelectorAll("#musicBtnGroup button");
+      btns.forEach(b => b.className = "py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer");
+      btns[1].className = "py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer";
+      document.getElementById("musicStatusText").textContent = `선택된 음악: ${file.name}`;
+    }
+
+    /* ==========================================================================
+       Canvas 스크랩북 드로잉 함수 (심플 & 정돈된 레이아웃)
+    ========================================================================== */
+    function drawPaperBackground(ctx, W, H, theme) {
+      ctx.fillStyle = "#FAF8F3";
+      ctx.fillRect(0, 0, W, H);
+
+      if (theme === "grid") {
+        ctx.strokeStyle = "rgba(132, 169, 140, 0.22)";
+        ctx.lineWidth = 1;
+        const step = 36;
+        for (let x = 0; x <= W; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 0; y <= H; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+      } else if (theme === "lined") {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.lineWidth = 1.5;
+        for (let y = 72; y <= H; y += 44) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(115, 0); ctx.lineTo(115, H); ctx.stroke();
+      } else if (theme === "comic") {
+        ctx.strokeStyle = "#27272A";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(28, 28, W - 56, H - 56);
+      }
+    }
+
+    function drawTape(ctx, cx, cy, w, h, angleDeg, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.fillStyle = color || "rgba(217, 249, 157, 0.85)";
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+
+    function drawBlackLabel(ctx, text, cx, cy, angleDeg, fontSize) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.font = `700 ${fontSize || 22}px 'Pretendard', sans-serif`;
+      const metrics = ctx.measureText(text);
+      const padX = 24;
+      const boxW = metrics.width + padX * 2;
+      const boxH = (fontSize || 22) + 20;
+
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 0, 1);
+      ctx.restore();
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, align) {
+      ctx.textAlign = align || "center";
+      const chars = String(text || "").split("");
+      let line = "";
+      let curY = y;
+      for (let i = 0; i < chars.length; i++) {
+        if (chars[i] === "\n") {
+          ctx.fillText(line, x, curY);
+          line = "";
+          curY += lineHeight;
+          continue;
+        }
+        const test = line + chars[i];
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, curY);
+          line = chars[i];
+          curY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, x, curY);
+    }
+
+    function drawSceneAt(t) {
+      const canvas = document.getElementById("stageCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+
+      const sc = scenes.find(s => t >= s.start && t < s.end) || scenes[scenes.length - 1];
+      if (!sc) return;
+
+      const prog = Math.min(1, Math.max(0, (t - sc.start) / sc.duration));
+      const fade = prog < 0.1 ? prog / 0.1 : (prog > 0.9 ? (1 - prog) / 0.1 : 1);
+
+      drawPaperBackground(ctx, W, H, appState.scrapTheme);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.2, fade);
+
+      if (sc.type === "opening" || sc.type === "ending") {
+        // 중앙 정렬 심플 카드
+        ctx.fillStyle = "#FFFFFF";
+        ctx.shadowColor = "rgba(0,0,0,0.06)";
+        ctx.shadowBlur = 24;
+        ctx.fillRect(200, 165, W - 400, H - 330);
+        ctx.shadowBlur = 0;
+
+        // 상단 중앙 마스킹 테이프
+        drawTape(ctx, W / 2, 165, 150, 32, 0, "rgba(190, 242, 100, 0.85)");
+
+        // 메인 타이틀 & 정확히 글자 길이에 맞춘 연두 하이라이트 바
+        ctx.font = "900 52px 'Pretendard', sans-serif";
+        const titleW = ctx.measureText(sc.title).width;
+        ctx.fillStyle = "#ECFCCB";
+        ctx.fillRect(W / 2 - titleW / 2 - 14, H / 2 - 14, titleW + 28, 26);
+
+        ctx.fillStyle = "#18181B";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sc.title, W / 2, H / 2 - 15);
+
+        // 심플한 블랙 라벨 서브타이틀
+        drawBlackLabel(ctx, sc.subtitle, W / 2, H / 2 + 72, 0, 22);
+      }
+      else if (sc.type === "photo") {
+        // 왼쪽: 폴라로이드 사진 프레임 + 상단 마스킹 테이프
+        const frameX = 110, frameY = 95, frameW = 690, frameH = 530;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.shadowColor = "rgba(0,0,0,0.1)";
+        ctx.shadowBlur = 20;
+        ctx.fillRect(frameX - 18, frameY - 18, frameW + 36, frameH + 36);
+        ctx.shadowBlur = 0;
+
+        const img = preloadImage(sc.dataUrl);
+        if (img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(frameX, frameY, frameW, frameH);
+          ctx.clip();
+
+          const scale = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight) * (1 + prog * 0.05);
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          ctx.drawImage(img, frameX + (frameW - dw) / 2, frameY + (frameH - dh) / 2, dw, dh);
+          ctx.restore();
+        }
+
+        drawTape(ctx, frameX + frameW / 2, frameY - 18, 130, 30, 0, "rgba(190, 242, 100, 0.85)");
+
+        // 오른쪽: 날짜 라벨 + 행사 해시태그 + 따뜻한 자막
+        drawBlackLabel(ctx, `📅 ${sc.dateStr}`, 1045, 210, 0, 20);
+
+        if (sc.hashtag) {
+          ctx.fillStyle = "#4D7C0F";
+          ctx.font = "800 24px 'Pretendard', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(sc.hashtag, 1045, 275);
+        }
+
+        ctx.fillStyle = "#18181B";
+        ctx.font = "700 28px 'Pretendard', sans-serif";
+        drawWrappedText(ctx, sc.title, 1045, 335, 330, 42, "center");
+      }
+      else if (sc.type === "collage") {
+        ctx.fillStyle = "#18181B";
+        ctx.font = "800 36px 'Pretendard', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(sc.title, W / 2, 105);
+
+        const spots = [
+          { cx: 310, cy: 355, r: 145, lx: 310, ly: 540 },
+          { cx: 640, cy: 355, r: 145, lx: 640, ly: 540 },
+          { cx: 970, cy: 355, r: 145, lx: 970, ly: 540 }
+        ];
+
+        sc.items.forEach((item, idx) => {
+          const sp = spots[idx];
+          const img = preloadImage(item.dataUrl);
+          if (img.complete && img.naturalWidth > 0) {
+            ctx.save();
+            ctx.shadowColor = "rgba(0,0,0,0.12)";
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(sp.cx, sp.cy, sp.r, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fill();
+            ctx.clip();
+
+            const scale = Math.max((sp.r * 2) / img.naturalWidth, (sp.r * 2) / img.naturalHeight) * (1 + prog * 0.04);
+            const dw = img.naturalWidth * scale;
+            const dh = img.naturalHeight * scale;
+            ctx.drawImage(img, sp.cx - dw / 2, sp.cy - dh / 2, dw, dh);
+            ctx.restore();
+
+            drawTape(ctx, sp.cx, sp.cy - sp.r + 4, 96, 24, 0, "rgba(190, 242, 100, 0.85)");
+          }
+          if (item.hashtag) {
+            drawBlackLabel(ctx, item.hashtag.slice(0, 14), sp.lx, sp.ly, 0, 18);
+          }
+          ctx.fillStyle = "#18181B";
+          ctx.font = "700 18px 'Pretendard', sans-serif";
+          drawWrappedText(ctx, item.caption.slice(0, 26), sp.lx, sp.ly + 42, 260, 24, "center");
+        });
+      }
+      else if (sc.type === "letter") {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.shadowColor = "rgba(0,0,0,0.08)";
+        ctx.shadowBlur = 20;
+        ctx.fillRect(180, 110, W - 360, H - 220);
+        ctx.shadowBlur = 0;
+
+        drawTape(ctx, W / 2, 110, 140, 30, 0, "rgba(190, 242, 100, 0.85)");
+        drawBlackLabel(ctx, sc.title, W / 2, 185, 0, 24);
+
+        ctx.fillStyle = "#1F2937";
+        ctx.font = "600 28px 'Pretendard', sans-serif";
+        drawWrappedText(ctx, sc.body, W / 2, 275, W - 460, 46, "center");
+      }
+      else if (sc.type === "rolling") {
+        drawBlackLabel(ctx, sc.title, W / 2, 95, 0, 26);
+
+        sc.items.forEach((item, idx) => {
+          const cardY = 160 + idx * 165;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.shadowColor = "rgba(0,0,0,0.06)";
+          ctx.shadowBlur = 12;
+          ctx.fillRect(190, cardY, W - 380, 135);
+          ctx.shadowBlur = 0;
+
+          drawTape(ctx, 240, cardY, 76, 20, 0, "rgba(190, 242, 100, 0.85)");
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#3F6212";
+          ctx.font = "800 22px 'Pretendard', sans-serif";
+          ctx.fillText(`From. ${item.studentNum}번 ${item.studentName}`, 225, cardY + 44);
+
+          ctx.fillStyle = "#1F2937";
+          ctx.font = "600 23px 'Pretendard', sans-serif";
+          drawWrappedText(ctx, item.text, 225, cardY + 84, W - 450, 32, "left");
+        });
+      }
+
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       재생 & 웹 오디오 피아노 & 동영상(.webm) 내보내기
+    ========================================================================== */
+    function startMusic(streamDest) {
+      stopMusic();
+      if (appState.musicMode === "mute") return;
+
+      if (appState.musicMode === "custom" && appState.customMusicUrl) {
+        customAudioObj = new Audio(appState.customMusicUrl);
+        customAudioObj.loop = true;
+        customAudioObj.play().catch(() => {});
+        if (streamDest && audioCtx) {
+          const src = audioCtx.createMediaElementSource(customAudioObj);
+          src.connect(audioCtx.destination);
+          src.connect(streamDest);
+        }
+        return;
+      }
+
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const chords = [
+        [261.63, 329.63, 392.00, 523.25],
+        [196.00, 246.94, 293.66, 392.00],
+        [220.00, 261.63, 329.63, 440.00],
+        [164.81, 196.00, 246.94, 329.63],
+        [174.61, 220.00, 261.63, 349.23],
+        [130.81, 196.00, 261.63, 329.63],
+        [174.61, 220.00, 261.63, 349.23],
+        [196.00, 246.94, 293.66, 392.00]
+      ];
+      let beat = 0;
+
+      const triggerNote = () => {
+        if (!audioCtx) return;
+        const chord = chords[Math.floor(beat / 4) % chords.length];
+        const freq = chord[beat % 4];
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+
+        const now = audioCtx.currentTime;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.25);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+
+        osc.start(now);
+        osc.stop(now + 1.3);
+        beat++;
+      };
+
+      triggerNote();
+      pianoTimer = setInterval(triggerNote, 520);
+    }
+
+    function stopMusic() {
+      if (pianoTimer) {
+        clearInterval(pianoTimer);
+        pianoTimer = null;
+      }
+      if (customAudioObj) {
+        customAudioObj.pause();
+        customAudioObj = null;
+      }
+    }
+
+    function togglePlayback() {
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        rebuildScenes();
+        if (playhead >= totalDuration - 0.1) playhead = 0;
+        isPlaying = true;
+        document.getElementById("btnTogglePlay").textContent = "⏸ 일시정지";
+        startMusic(null);
+        lastTick = performance.now();
+        rafId = requestAnimationFrame(tickLoop);
+      }
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      stopMusic();
+      const btn = document.getElementById("btnTogglePlay");
+      if (btn) btn.textContent = "▶ 영상 미리보기 재생";
+    }
+
+    function tickLoop(now) {
+      if (!isPlaying) return;
+      const dt = (now - lastTick) / 1000;
+      lastTick = now;
+      playhead += dt;
+
+      if (playhead >= totalDuration) {
+        playhead = totalDuration;
+        drawSceneAt(playhead);
+        stopPlayback();
+        return;
+      }
+
+      drawSceneAt(playhead);
+      rafId = requestAnimationFrame(tickLoop);
+    }
+
+    function recordAndDownloadVideo() {
+      if (isRecording) return;
+      stopPlayback();
+      rebuildScenes();
+
+      const canvas = document.getElementById("stageCanvas");
+      const stream = canvas.captureStream(30);
+
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = audioCtx.createMediaStreamDestination();
+      dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9" });
+      } catch (e) {
+        recorder = new MediaRecorder(stream);
+      }
+
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        isRecording = false;
+        document.getElementById("recordingIndicator").classList.add("hidden");
+        document.getElementById("recordingIndicator").classList.remove("flex");
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const fileName = appState.studentName
+          ? `${appState.classId}_${appState.studentNum}번_${appState.studentName}_종업영상.webm`
+          : "우리반_종업식_추억영상.webm";
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        notify("🎉 종업식 영상 파일이 저장되었습니다!");
+      };
+
+      isRecording = true;
+      document.getElementById("recordingIndicator").classList.remove("hidden");
+      document.getElementById("recordingIndicator").classList.add("flex");
+
+      playhead = 0;
+      isPlaying = true;
+      startMusic(dest);
+      recorder.start();
+      lastTick = performance.now();
+
+      const recLoop = (now) => {
+        if (!isRecording) return;
+        const dt = (now - lastTick) / 1000;
+        lastTick = now;
+        playhead += dt;
+        drawSceneAt(playhead);
+
+        if (playhead >= totalDuration) {
+          isPlaying = false;
+          stopMusic();
+          recorder.stop();
+          return;
+        }
+        requestAnimationFrame(recLoop);
+      };
+      requestAnimationFrame(recLoop);
+    }
+
+    /* ==========================================================================
+       선생님 관리자 페이지 (1-1~1-5 총 122명 진행 현황 & 멘트 관리)
+    ========================================================================== */
+    function openAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function verifyAdminPassword() {
+      const pwd = document.getElementById("adminPasswordField").value;
+      if (pwd !== ADMIN_PWD) {
+        notify("❌ 비밀번호가 일치하지 않습니다. (초기값: 1234)");
+        return;
+      }
+      document.getElementById("adminAuthView").classList.add("hidden");
+      document.getElementById("adminDashboardView").classList.remove("hidden");
+      renderAdminDashboard();
+    }
+
+    function selectAdminClass(cls) {
+      selectedAdminClass = cls;
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      const tabBar = document.getElementById("adminClassTabBar");
+      tabBar.innerHTML = Object.keys(CLASS_COUNTS).map(cls => {
+        const active = cls === selectedAdminClass;
+        return `
+          <button onclick="selectAdminClass('${cls}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+            active ? "bg-lime-500 text-white shadow-xs" : "bg-gray-100 text-gray-600 hover:bg-lime-50"
+          }">
+            ${cls} (${CLASS_COUNTS[cls]}명)
+          </button>
+        `;
+      }).join("");
+
+      const db = getSharedDb();
+      const totalInClass = CLASS_COUNTS[selectedAdminClass];
+      let startedCount = 0;
+      let doneCount = 0;
+      let cardsHtml = "";
+
+      for (let num = 1; num <= totalInClass; num++) {
+        const key = `${selectedAdminClass}_${num}`;
+        const info = db.progress[key];
+        const step = info ? info.step : 0;
+        if (step >= 1) startedCount++;
+        if (step >= 4) doneCount++;
+
+        const badgeColor =
+          step === 4 ? "bg-lime-500 text-white" :
+          step >= 1 ? "bg-amber-100 text-amber-800" :
+          "bg-gray-100 text-gray-500";
+
+        cardsHtml += `
+          <div class="border ${step === 4 ? "border-lime-400 bg-lime-50/60" : "border-gray-200 bg-white"} rounded-xl p-2.5 text-xs">
+            <div class="flex items-center justify-between font-extrabold text-gray-800">
+              <span>${num}번 ${info ? escapeStr(info.studentName) : "미입력"}</span>
+            </div>
+            <div class="mt-1.5">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">
+                ${STEP_NAMES[step]}
+              </span>
+            </div>
+            <div class="text-[11px] text-gray-400 mt-1">
+              ${info ? `사진 ${info.photoCount || 0}장 · ${info.updatedAt || ""}` : "접속 대기 중"}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById("adminClassStats").innerHTML = `
+        <span>📋 ${selectedAdminClass} 전체 인원: ${totalInClass}명</span>
+        <span>🟡 작성 시작: ${startedCount}명 / 🟢 영상 완성: ${doneCount}명</span>
+      `;
+      document.getElementById("adminStudentCards").innerHTML = cardsHtml;
+
+      const msgs = (db.messages || [])
+        .filter(m => m.classId === selectedAdminClass)
+        .sort((a, b) => a.studentNum - b.studentNum);
+
+      const msgBox = document.getElementById("adminClassMessages");
+      if (!msgs.length) {
+        msgBox.innerHTML = `<div class="text-xs text-gray-400 p-3 text-center bg-gray-50 rounded-xl">등록된 친구 2줄 멘트가 없습니다.</div>`;
+      } else {
+        msgBox.innerHTML = msgs.map(m => `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs">
+            <div>
+              <strong class="text-lime-800">${m.studentNum}번 ${escapeStr(m.studentName)}</strong>:
+              <span class="text-gray-700">${escapeStr(m.text)}</span>
+            </div>
+            <button onclick="deleteAdminMessage('${m.id}')" class="text-red-500 hover:underline font-bold shrink-0 cursor-pointer">삭제</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    function deleteAdminMessage(id) {
+      const db = getSharedDb();
+      db.messages = db.messages.filter(m => m.id !== id);
+      saveSharedDb(db);
+      renderAdminDashboard();
+      renderClassMessages();
+      notify("🗑️ 해당 멘트가 삭제되었습니다.");
+    }
+
+    function seedMockStudents() {
+      const sampleNames = ["김민준", "이서연", "박도윤", "최지우", "정하준", "강서윤", "조예준", "윤지민", "장시우", "임채원", "한주원", "오수빈", "서지호", "신유진", "권민서", "황준서", "안다은", "송현우", "전소율", "홍지훈", "유하은", "고은우", "문서현", "양태양", "손예린"];
+      const db = getSharedDb();
+      Object.keys(CLASS_COUNTS).forEach(cls => {
+        const cnt = CLASS_COUNTS[cls];
+        for (let n = 1; n <= cnt; n++) {
+          const key = `${cls}_${n}`;
+          if (!db.progress[key]) {
+            const step = (n % 5 === 0) ? 0 : (n % 4 === 0 ? 4 : (n % 3 === 0 ? 3 : 2));
+            db.progress[key] = {
+              classId: cls,
+              studentNum: n,
+              studentName: sampleNames[(n - 1) % sampleNames.length],
+              step,
+              photoCount: step === 0 ? 0 : (n % 6) + 2,
+              updatedAt: "14:20"
+            };
+          }
+        }
+      });
+      saveSharedDb(db);
+      renderAdminDashboard();
+      notify("🧪 1학년 5개 반(122명) 가상 진행현황이 채워졌습니다!");
+    }
+  </script>
+</body>
+</html>
