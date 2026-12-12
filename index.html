@@ -230,12 +230,12 @@
           <div>
             <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">🎵 배경음악 선택</label>
             <div class="grid grid-cols-3 gap-1.5" id="musicBtnGroup">
-              <button onclick="changeMusicMode('piano', this)" class="py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer">졸업식 피아노</button>
+              <button onclick="changeMusicMode('piano', this)" class="py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer">졸업 팝록 (96BPM)</button>
               <button onclick="document.getElementById('customMusicInput').click()" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">내 음악 파일</button>
               <button onclick="changeMusicMode('mute', this)" class="py-2 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-gray-600 cursor-pointer">음악 없음</button>
             </div>
             <input type="file" id="customMusicInput" accept="audio/*" class="hidden" onchange="onCustomMusicSelected(event)" />
-            <p id="musicStatusText" class="text-xs text-lime-800 font-semibold mt-1.5">기본 내장곡: 잔잔한 졸업식 피아노 선율 (저작권 무료)</p>
+            <p id="musicStatusText" class="text-xs text-lime-800 font-semibold mt-1.5">기본 내장곡: 따뜻하고 희망찬 K-pop 팝록 발라드 (96 BPM · 장조)</p>
           </div>
         </div>
       </div>
@@ -355,6 +355,7 @@
     let audioCtx = null;
     let pianoTimer = null;
     let customAudioObj = null;
+    let customAudioSourceNode = null;
     let selectedAdminClass = "1-1";
     const imgCache = {};
 
@@ -959,7 +960,7 @@
       if (btn) btn.className = "py-2 rounded-xl text-xs font-bold bg-lime-500 text-white border border-lime-600 cursor-pointer";
 
       const txt = document.getElementById("musicStatusText");
-      if (mode === "piano") txt.textContent = "기본 내장곡: 잔잔한 졸업식 피아노 선율 (저작권 무료)";
+      if (mode === "piano") txt.textContent = "기본 내장곡: 따뜻하고 희망찬 K-pop 팝록 발라드 (96 BPM · 장조)";
       else if (mode === "mute") txt.textContent = "배경음악 없음";
     }
 
@@ -975,8 +976,396 @@
     }
 
     /* ==========================================================================
-       Canvas 스크랩북 드로잉 함수 (심플 & 정돈된 레이아웃)
+       재생 & 96 BPM K-pop 팝록 발라드 내장 오디오 엔진 & 동영상(.webm) 내보내기
     ========================================================================== */
+    function playAudioFile(url, streamDest, onFallback) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      customAudioObj = new Audio(url);
+      customAudioObj.crossOrigin = "anonymous";
+      customAudioObj.loop = true;
+
+      if (streamDest) {
+        customAudioSourceNode = audioCtx.createMediaElementSource(customAudioObj);
+        customAudioSourceNode.connect(audioCtx.destination);
+        customAudioSourceNode.connect(streamDest);
+      }
+
+      customAudioObj.play().catch(() => {
+        if (onFallback) onFallback();
+      });
+    }
+
+    function startMusic(streamDest) {
+      stopMusic();
+      if (appState.musicMode === "mute") return;
+
+      if (appState.musicMode === "custom" && appState.customMusicUrl) {
+        playAudioFile(appState.customMusicUrl, streamDest);
+        return;
+      }
+
+      startWarmPopRockBallad(streamDest);
+    }
+
+    // 96 BPM F장조(F Major) K-pop 팝록 발라드: Verse(잔잔한 시작) -> Pre-Chorus -> Chorus(시원하게 펼쳐지는 후렴) -> Outro (약 60초 루프)
+    function startWarmPopRockBallad(streamDest) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      // 딜레이 이펙트 버스 (보컬 리드용 포근한 공간감)
+      const delayNode = audioCtx.createDelay();
+      delayNode.delayTime.value = 0.3125; // 96 BPM 8분음표 딜레이
+      const delayFeedback = audioCtx.createGain();
+      delayFeedback.gain.value = 0.28;
+      const delayWet = audioCtx.createGain();
+      delayWet.gain.value = 0.32;
+
+      delayNode.connect(delayFeedback);
+      delayFeedback.connect(delayNode);
+      delayNode.connect(delayWet);
+      delayWet.connect(audioCtx.destination);
+      if (streamDest) delayWet.connect(streamDest);
+
+      // 화이트 노이즈 버퍼 (어쿠스틱 기타 스트럼 & 라이브 스네어/하이햇용)
+      const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.5, audioCtx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+
+      const BPM = 96;
+      const eighthSec = 60 / BPM / 2; // 0.3125초 (1마디 = 8스텝 = 2.5초, 24마디 = 60초)
+      const TOTAL_BARS = 24;
+
+      // 음계 주파수 헬퍼 (MIDI 노트 -> Hz)
+      const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+      // F장조 코드 진행 정의 (F - C/E - Dm7 - Bbmaj7 / Gm7 - C7sus4 - F - C 등)
+      const chords = {
+        F:     { bass: 41, oct: 53, slideFrom: 39, notes: [65, 69, 72, 77] }, // F2, F3, F4-A4-C5-F5
+        C_E:   { bass: 40, oct: 52, slideFrom: 38, notes: [64, 67, 72, 76] }, // E2, E3, E4-G4-C5-E5
+        Dm7:   { bass: 38, oct: 50, slideFrom: 36, notes: [62, 65, 69, 72] }, // D2, D3, D4-F4-A4-C5
+        Bbmaj: { bass: 46, oct: 58, slideFrom: 44, notes: [62, 65, 70, 74] }, // Bb2, Bb3, D4-F4-Bb4-D5
+        Gm7:   { bass: 43, oct: 55, slideFrom: 41, notes: [62, 65, 67, 70] }, // G2, G3, D4-F4-G4-Bb4
+        Csus4: { bass: 48, oct: 60, slideFrom: 46, notes: [65, 67, 70, 72] }, // C3, C4, F4-G4-Bb4-C5
+        C:     { bass: 48, oct: 60, slideFrom: 46, notes: [64, 67, 72, 76] }  // C3, C4, E4-G4-C5-E5
+      };
+
+      // 24마디(정확히 60초) 편곡 구조:
+      // 0~3마디: Intro & Verse 1 (둥근 일렉 베이스 + 반짝이는 피아노 아르페지오)
+      // 4~7마디: Verse 2 (어쿠스틱 기타 스트럼 + 포근한 코러스 리드 멜로디 등장)
+      // 8~11마디: Pre-Chorus (림샷/스네어 빌드업 + 감정이 고조되는 선율)
+      // 12~19마디: Chorus (시원하게 펼쳐지는 졸업 후렴구! 풀 드럼 + 옥타브 베이스 + 기타 스트럼 + 피아노)
+      // 20~23마디: Outro (여운을 남기는 피아노 & 베이스 마무리)
+      const barChords = [
+        "F", "C_E", "Dm7", "Bbmaj",
+        "F", "C_E", "Dm7", "Bbmaj",
+        "Gm7", "Dm7", "Bbmaj", "Csus4",
+        "F", "C", "Dm7", "Bbmaj",
+        "F", "C", "Dm7", "Bbmaj",
+        "Gm7", "Csus4", "F", "F"
+      ];
+
+      // 마디별 8스텝(8분음표) 보컬 멜로디 (null은 쉼표/지속음)
+      const barMelodies = [
+        // 0~3: Intro (잔잔한 피아노 테마)
+        [77, null, 76, null, 72, null, 69, null],
+        [76, null, 74, null, 72, null, null, null],
+        [74, null, 72, null, 69, null, 67, null],
+        [69, null, 70, null, 72, null, null, null],
+        // 4~7: Verse (포근한 노래 선율)
+        [null, 69, 72, 74, 77, null, 76, 74],
+        [72, null, 67, null, null, null, 69, 70],
+        [72, null, 74, 72, 69, null, 65, null],
+        [67, null, 69, 70, 72, null, null, null],
+        // 8~11: Pre-Chorus (점점 올라가는 감정)
+        [74, null, 74, 76, 77, null, 76, 74],
+        [77, null, 79, null, 81, null, null, null],
+        [79, null, 77, 76, 74, null, 72, 74],
+        [76, null, 77, null, 79, null, null, null],
+        // 12~15: Chorus 1 (시원하게 터지는 희망찬 후렴)
+        [81, null, 81, 79, 77, null, 72, null],
+        [79, null, 79, 77, 76, null, 72, null],
+        [77, null, 77, 76, 74, null, 76, 77],
+        [79, null, 77, null, 74, null, null, null],
+        // 16~19: Chorus 2 (클라이맥스)
+        [81, null, 84, 81, 79, null, 77, null],
+        [79, null, 81, 79, 76, null, 72, null],
+        [77, null, 79, 81, 84, null, 81, 79],
+        [77, null, null, null, null, null, null, null],
+        // 20~23: Outro (따뜻한 여운)
+        [74, null, 76, null, 77, null, 79, null],
+        [77, null, 76, null, 72, null, null, null],
+        [69, null, 72, null, 77, null, null, null],
+        [77, null, null, null, null, null, null, null]
+      ];
+
+      // 1. 둥근 일렉트릭 베이스 (옥타브 도약 & 부드러운 슬라이드)
+      function playRoundBass(midiNote, time, dur, slideFromMidi, vol) {
+        const osc = audioCtx.createOscillator();
+        const subOsc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = "triangle";
+        subOsc.type = "sine";
+
+        const targetFreq = m2f(midiNote);
+        if (slideFromMidi) {
+          const startFreq = m2f(slideFromMidi);
+          osc.frequency.setValueAtTime(startFreq, time);
+          osc.frequency.exponentialRampToValueAtTime(targetFreq, time + 0.14);
+          subOsc.frequency.setValueAtTime(startFreq, time);
+          subOsc.frequency.exponentialRampToValueAtTime(targetFreq, time + 0.14);
+        } else {
+          osc.frequency.setValueAtTime(targetFreq, time);
+          subOsc.frequency.setValueAtTime(targetFreq, time);
+        }
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(520, time);
+        filter.frequency.exponentialRampToValueAtTime(260, time + dur);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        osc.connect(filter);
+        subOsc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+
+        osc.start(time);
+        subOsc.start(time);
+        osc.stop(time + dur + 0.03);
+        subOsc.stop(time + dur + 0.03);
+      }
+
+      // 2. 코러스 + 딜레이가 얹힌 포근한 보컬 리드
+      function playVocalLead(midiNote, time, dur, vol) {
+        const freq = m2f(midiNote);
+        const detunes = [-7, 0, 7]; // 가벼운 코러스 앙상블 효과
+        const masterGain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2400, time);
+
+        masterGain.gain.setValueAtTime(0.001, time);
+        masterGain.gain.linearRampToValueAtTime(vol, time + 0.06);
+        masterGain.gain.setValueAtTime(vol * 0.9, time + dur * 0.7);
+        masterGain.gain.exponentialRampToValueAtTime(0.0008, time + dur + 0.18);
+
+        detunes.forEach((dt, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = i === 1 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, time);
+          osc.detune.setValueAtTime(dt, time);
+          osc.connect(filter);
+          osc.start(time);
+          osc.stop(time + dur + 0.22);
+        });
+
+        filter.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(delayNode);
+        if (streamDest) masterGain.connect(streamDest);
+      }
+
+      // 3. 반짝이는 피아노 아르페지오 & 코드
+      function playSparklePiano(midiNote, time, dur, vol) {
+        const freq = m2f(midiNote);
+        const osc = audioCtx.createOscillator();
+        const bell = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const bellGain = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, time);
+
+        bell.type = "triangle";
+        bell.frequency.setValueAtTime(freq * 2, time);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+
+        bellGain.gain.setValueAtTime(0.0005, time);
+        bellGain.gain.linearRampToValueAtTime(vol * 0.28, time + 0.01);
+        bellGain.gain.exponentialRampToValueAtTime(0.0002, time + dur * 0.45);
+
+        osc.connect(gain);
+        bell.connect(bellGain);
+        bellGain.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+
+        osc.start(time);
+        bell.start(time);
+        osc.stop(time + dur + 0.05);
+        bell.stop(time + dur * 0.5);
+      }
+
+      // 4. 어쿠스틱 기타 스트럼 (코드 아르페지오 시뮬레이션)
+      function playAcousticStrum(notes, time, vol, upStroke) {
+        const ordered = upStroke ? [...notes].reverse() : notes;
+        ordered.forEach((n, idx) => {
+          const t = time + idx * 0.022;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(m2f(n), t);
+
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(1400, t);
+          filter.Q.value = 1.4;
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.48);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (streamDest) gain.connect(streamDest);
+
+          osc.start(t);
+          osc.stop(t + 0.5);
+        });
+      }
+
+      // 5. 라이브 킥 · 스네어 · 하이햇 드럼
+      function playKick(time, vol) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(125, time);
+        osc.frequency.exponentialRampToValueAtTime(44, time + 0.14);
+
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+        osc.start(time);
+        osc.stop(time + 0.28);
+      }
+
+      function playSnare(time, vol) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 950;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+        noise.start(time);
+        noise.stop(time + 0.21);
+      }
+
+      function playHat(time, vol) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 6500;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + 0.06);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (streamDest) gain.connect(streamDest);
+        noise.start(time);
+        noise.stop(time + 0.07);
+      }
+
+      let stepIndex = 0;
+      const runStep = () => {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + 0.02;
+        const totalStep = stepIndex % (TOTAL_BARS * 8);
+        const bar = Math.floor(totalStep / 8);
+        const step = totalStep % 8; // 0..7 (8분음표 단위)
+
+        const chordKey = barChords[bar];
+        const ch = chords[chordKey];
+        const isChorus = bar >= 12 && bar <= 19;
+        const isPreChorus = bar >= 8 && bar <= 11;
+        const isVerse2 = bar >= 4 && bar <= 7;
+
+        // A. 둥근 일렉트릭 베이스 (옥타브 도약 + 부드러운 슬라이드)
+        if (step === 0) {
+          playRoundBass(ch.bass, now, eighthSec * 2.8, ch.slideFrom, isChorus ? 0.24 : 0.19);
+        } else if (step === 3 && (isVerse2 || isPreChorus || isChorus)) {
+          playRoundBass(ch.oct, now, eighthSec * 1.4, null, isChorus ? 0.19 : 0.14); // 옥타브 위 음
+        } else if (step === 4) {
+          playRoundBass(ch.bass, now, eighthSec * 2.6, null, isChorus ? 0.22 : 0.17);
+        } else if (step === 6 && isChorus) {
+          playRoundBass(ch.oct, now, eighthSec * 1.6, ch.bass, 0.18); // 후렴 옥타브 슬라이드 업
+        }
+
+        // B. 반짝이는 피아노 아르페지오
+        const pianoNote = ch.notes[step % ch.notes.length] + (isChorus && step % 2 === 1 ? 12 : 0);
+        playSparklePiano(pianoNote, now, eighthSec * 2.1, isChorus ? 0.065 : 0.055);
+
+        // C. 어쿠스틱 기타 스트럼 (4마디부터 점진적으로 더해짐)
+        if (bar >= 4 && bar <= 21) {
+          const strumVol = isChorus ? 0.042 : 0.026;
+          if (step === 0 || step === 3 || step === 4 || step === 6) {
+            playAcousticStrum(ch.notes, now, strumVol, step === 3 || step === 6);
+          }
+        }
+
+        // D. 라이브 킥 · 스네어 · 하이햇 (점진적 빌드업 -> 후렴 폭발)
+        if (isPreChorus) {
+          playHat(now, 0.022);
+          if (step === 0 || step === 4) playKick(now, 0.16);
+          if (step === 4 || (bar === 11 && step >= 4)) playSnare(now, 0.09);
+        } else if (isChorus) {
+          playHat(now, step % 2 === 0 ? 0.036 : 0.022);
+          if (step === 0 || step === 3 || step === 4) playKick(now, 0.25);
+          if (step === 2 || step === 6) playSnare(now, 0.15);
+        } else if (isVerse2) {
+          if (step % 2 === 0) playHat(now, 0.015);
+          if (step === 0) playKick(now, 0.12);
+        }
+
+        // E. 코러스 + 딜레이 보컬 리드 멜로디
+        const melNote = barMelodies[bar][step];
+        if (melNote !== null) {
+          // 다음 쉼표 길이를 계산해 포근하게 이어지도록 길이 설정
+          let holdSteps = 1;
+          for (let k = 1; k <= 4; k++) {
+            const nextTotal = (totalStep + k) % (TOTAL_BARS * 8);
+            const nextBar = Math.floor(nextTotal / 8);
+            const nextSt = nextTotal % 8;
+            if (barMelodies[nextBar][nextSt] === null) holdSteps++;
+            else break;
+          }
+          playVocalLead(melNote, now, eighthSec * holdSteps, isChorus ? 0.095 : 0.075);
+        }
+
+        stepIndex++;
+      };
+
+      runStep();
+      pianoTimer = setInterval(runStep, eighthSec * 1000);
+    }
+
     function drawPaperBackground(ctx, W, H, theme) {
       ctx.fillStyle = "#FAF8F3";
       ctx.fillRect(0, 0, W, H);
@@ -1078,17 +1467,14 @@
       ctx.globalAlpha = Math.max(0.2, fade);
 
       if (sc.type === "opening" || sc.type === "ending") {
-        // 중앙 정렬 심플 카드
         ctx.fillStyle = "#FFFFFF";
         ctx.shadowColor = "rgba(0,0,0,0.06)";
         ctx.shadowBlur = 24;
         ctx.fillRect(200, 165, W - 400, H - 330);
         ctx.shadowBlur = 0;
 
-        // 상단 중앙 마스킹 테이프
         drawTape(ctx, W / 2, 165, 150, 32, 0, "rgba(190, 242, 100, 0.85)");
 
-        // 메인 타이틀 & 정확히 글자 길이에 맞춘 연두 하이라이트 바
         ctx.font = "900 52px 'Pretendard', sans-serif";
         const titleW = ctx.measureText(sc.title).width;
         ctx.fillStyle = "#ECFCCB";
@@ -1099,11 +1485,9 @@
         ctx.textBaseline = "middle";
         ctx.fillText(sc.title, W / 2, H / 2 - 15);
 
-        // 심플한 블랙 라벨 서브타이틀
         drawBlackLabel(ctx, sc.subtitle, W / 2, H / 2 + 72, 0, 22);
       }
       else if (sc.type === "photo") {
-        // 왼쪽: 폴라로이드 사진 프레임 + 상단 마스킹 테이프
         const frameX = 110, frameY = 95, frameW = 690, frameH = 530;
         ctx.fillStyle = "#FFFFFF";
         ctx.shadowColor = "rgba(0,0,0,0.1)";
@@ -1127,7 +1511,6 @@
 
         drawTape(ctx, frameX + frameW / 2, frameY - 18, 130, 30, 0, "rgba(190, 242, 100, 0.85)");
 
-        // 오른쪽: 날짜 라벨 + 행사 해시태그 + 따뜻한 자막
         drawBlackLabel(ctx, `📅 ${sc.dateStr}`, 1045, 210, 0, 20);
 
         if (sc.hashtag) {
@@ -1226,64 +1609,6 @@
     /* ==========================================================================
        재생 & 웹 오디오 피아노 & 동영상(.webm) 내보내기
     ========================================================================== */
-    function startMusic(streamDest) {
-      stopMusic();
-      if (appState.musicMode === "mute") return;
-
-      if (appState.musicMode === "custom" && appState.customMusicUrl) {
-        customAudioObj = new Audio(appState.customMusicUrl);
-        customAudioObj.loop = true;
-        customAudioObj.play().catch(() => {});
-        if (streamDest && audioCtx) {
-          const src = audioCtx.createMediaElementSource(customAudioObj);
-          src.connect(audioCtx.destination);
-          src.connect(streamDest);
-        }
-        return;
-      }
-
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-
-      const chords = [
-        [261.63, 329.63, 392.00, 523.25],
-        [196.00, 246.94, 293.66, 392.00],
-        [220.00, 261.63, 329.63, 440.00],
-        [164.81, 196.00, 246.94, 329.63],
-        [174.61, 220.00, 261.63, 349.23],
-        [130.81, 196.00, 261.63, 329.63],
-        [174.61, 220.00, 261.63, 349.23],
-        [196.00, 246.94, 293.66, 392.00]
-      ];
-      let beat = 0;
-
-      const triggerNote = () => {
-        if (!audioCtx) return;
-        const chord = chords[Math.floor(beat / 4) % chords.length];
-        const freq = chord[beat % 4];
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-
-        const now = audioCtx.currentTime;
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.25);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (streamDest) gain.connect(streamDest);
-
-        osc.start(now);
-        osc.stop(now + 1.3);
-        beat++;
-      };
-
-      triggerNote();
-      pianoTimer = setInterval(triggerNote, 520);
-    }
-
     function stopMusic() {
       if (pianoTimer) {
         clearInterval(pianoTimer);
@@ -1291,7 +1616,12 @@
       }
       if (customAudioObj) {
         customAudioObj.pause();
+        customAudioObj.currentTime = 0;
         customAudioObj = null;
+      }
+      if (customAudioSourceNode) {
+        try { customAudioSourceNode.disconnect(); } catch (e) {}
+        customAudioSourceNode = null;
       }
     }
 
